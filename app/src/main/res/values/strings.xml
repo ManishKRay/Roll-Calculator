@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">RollCalc</string>
+    <string name="nav_calculator">Calculator</string>
+    <string name="nav_loss_table">Loss Table</string>
+    <string name="nav_balances">Balances</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="bankroll_balance_title">Bankroll Balance</string>
+    <string name="multi_balance_subtitle">Multi-Balance Inputer</string>
+    <string name="mode_combined">Combined Total</string>
+    <string name="mode_individual">Single Slot</string>
+    <string name="add_balance">Add Balance</string>
+    <string name="clear_input">Clear input</string>
+    <string name="remove_balance">Remove balance</string>
+
+    <string name="max_bet_amt_label">Max Bet Amt % Set</string>
+    <string name="min_bet_amt_label">Min Bet Amt % Set (Base Bet)</string>
+    <string name="amt_of_bankroll">Amt of Bankroll</string>
+
+    <string name="multiplier_label">Multiplier</string>
+    <string name="roll_over_label">Roll Over</string>
+    <string name="roll_under_label">Roll Under</string>
+    <string name="win_chance_label">Win Chance</string>
+    <string name="profit_on_win_label">Profit on Win</string>
+    <string name="swap_roll_direction">Swap roll direction</string>
+
+    <string name="tab_standard">Standard</string>
+    <string name="tab_advance">Advance</string>
+    <string name="increase_on_loss_label">Increase on Losses %</string>
+    <string name="bust_analysis_title">Bust Threshold Analysis</string>
+    <string name="busts_at_loss">Busts at Loss</string>
+    <string name="max_safe_losses">Safe Consecutive Losses</string>
+    <string name="max_bet_exceeded_at">Exceeds Max Bet at</string>
+    <string name="streak_odds">Streak Odds</string>
+
+    <string name="loss_table_title">Cumulative Loss Progression</string>
+    <string name="filter_milestones">Milestones</string>
+    <string name="filter_all_steps">All (1–200)</string>
+    <string name="filter_until_bust">Until Bust</string>
+    <string name="col_loss">Loss</string>
+    <string name="col_bet_amt">Amt</string>
+    <string name="col_total_loss">Total</string>
+    <string name="col_status">Status</string>
+
+    <string name="reset_defaults">Reset Defaults</string>
+    <string name="precision_label">Decimal Precision</string>
+    <string name="currency_label">Display Prefix</string>
+</resources>

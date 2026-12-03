@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="stake_bg_dark">#0F212E</color>
+    <color name="stake_bg_deep">#091B26</color>
+    <color name="stake_blue">#1475E1</color>
+</resources>
