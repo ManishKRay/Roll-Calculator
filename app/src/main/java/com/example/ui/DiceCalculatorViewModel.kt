@@ -6,11 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.CalculatorPreferencesRepository
 import com.example.data.PersistedCalculatorState
 import com.example.domain.BalanceComparisonItem
-import com.example.domain.BalanceMode
 import com.example.domain.BalanceSlot
 import com.example.domain.BustSummary
 import com.example.domain.DiceCalculatorEngine
 import com.example.domain.LossStepRow
+import com.example.domain.MultiBalanceLossRow
 import com.example.domain.RollDirection
 import com.example.domain.TableFilterMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,9 +22,9 @@ import java.util.Locale
 
 data class DiceCalculatorUiState(
     val isLoaded: Boolean = false,
-    val balances: List<BalanceSlot> = PersistedCalculatorState.defaultBalances(),
-    val balanceMode: BalanceMode = BalanceMode.COMBINED,
-    val selectedBalanceId: Int = 1,
+    val bankrollInput: String = "",
+    val multiTableBalances: List<BalanceSlot> = PersistedCalculatorState.defaultMultiTableBalances(),
+    val isMultiTableMode: Boolean = false,
     val maxBetPctInput: String = "0.5",
     val minBetPctInput: String = "0.15",
     val multiplierInput: String = "2.0000",
@@ -32,12 +32,11 @@ data class DiceCalculatorUiState(
     val winChanceInput: String = "49.5000",
     val rollDirection: RollDirection = RollDirection.OVER,
     val increaseOnLossPctInput: String = "0",
-    val isAdvanceMode: Boolean = false,
     val tableFilterMode: TableFilterMode = TableFilterMode.MILESTONES,
     val decimalPrecision: Int = 8,
-    val currencyPrefix: String = "",
+    val activeTab: String = "CALCULATOR",
+    val selectedMultiSlot: Int = 1,
     // Derived values
-    val combinedBalance: Double = 0.0,
     val activeBankroll: Double = 0.0,
     val maxBetPct: Double = 0.5,
     val minBetPct: Double = 0.15,
@@ -50,6 +49,7 @@ data class DiceCalculatorUiState(
     val increaseOnLossPct: Double = 0.0,
     val breakEvenIncreasePct: Double = 100.0,
     val lossRows: List<LossStepRow> = emptyList(),
+    val multiTableRows: List<MultiBalanceLossRow> = emptyList(),
     val bustSummary: BustSummary = DiceCalculatorEngine.calculateBustSummary(0.0, 0.15, 0.5, 49.5, 0.0),
     val balanceComparisons: List<BalanceComparisonItem> = emptyList()
 )
@@ -69,9 +69,9 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
             val rollTarget = DiceCalculatorEngine.rollTargetFromWinChance(winChance, saved.rollDirection)
             val initial = _uiState.value.copy(
                 isLoaded = true,
-                balances = saved.balances,
-                balanceMode = saved.balanceMode,
-                selectedBalanceId = saved.selectedBalanceId,
+                bankrollInput = saved.bankrollInput,
+                multiTableBalances = saved.multiTableBalances,
+                isMultiTableMode = saved.isMultiTableMode,
                 maxBetPctInput = saved.maxBetPctInput,
                 minBetPctInput = saved.minBetPctInput,
                 multiplierInput = saved.multiplierInput,
@@ -79,66 +79,30 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
                 rollTargetInput = formatFixed(rollTarget, 2),
                 rollDirection = saved.rollDirection,
                 increaseOnLossPctInput = saved.increaseOnLossPctInput,
-                isAdvanceMode = saved.isAdvanceMode,
                 tableFilterMode = saved.tableFilterMode,
                 decimalPrecision = saved.decimalPrecision,
-                currencyPrefix = saved.currencyPrefix
+                activeTab = saved.activeTab,
+                selectedMultiSlot = saved.selectedMultiSlot
             )
             _uiState.value = recalculate(initial)
         }
     }
 
-    fun updateBalanceAmount(slotId: Int, rawInput: String) {
+    fun updateBankrollInput(rawInput: String) {
         val sanitized = sanitizeDecimalInput(rawInput, maxDecimals = 8)
-        val updated = _uiState.value.balances.map { slot ->
+        commitState { it.copy(bankrollInput = sanitized) }
+    }
+
+    fun updateMultiTableBalance(slotId: Int, rawInput: String) {
+        val sanitized = sanitizeDecimalInput(rawInput, maxDecimals = 8)
+        val updated = _uiState.value.multiTableBalances.map { slot ->
             if (slot.id == slotId) slot.copy(amountInput = sanitized) else slot
         }
-        commitState { it.copy(balances = updated) }
+        commitState { it.copy(multiTableBalances = updated) }
     }
 
-    fun updateBalanceLabel(slotId: Int, newLabel: String) {
-        val trimmed = newLabel.take(20)
-        val updated = _uiState.value.balances.map { slot ->
-            if (slot.id == slotId) slot.copy(label = trimmed.ifBlank { "Balance $slotId" }) else slot
-        }
-        commitState { it.copy(balances = updated) }
-    }
-
-    fun addBalanceSlot() {
-        val current = _uiState.value.balances
-        if (current.size >= 10) return
-        val nextId = (current.maxOfOrNull { it.id } ?: 0) + 1
-        val updated = current + BalanceSlot(
-            id = nextId,
-            label = "Balance $nextId",
-            amountInput = ""
-        )
-        commitState { it.copy(balances = updated) }
-    }
-
-    fun removeBalanceSlot(slotId: Int) {
-        val current = _uiState.value.balances
-        if (current.size <= 1) return
-        val updated = current.filterNot { it.id == slotId }
-        val nextSelectedId = if (_uiState.value.selectedBalanceId == slotId) {
-            updated.first().id
-        } else {
-            _uiState.value.selectedBalanceId
-        }
-        commitState { it.copy(balances = updated, selectedBalanceId = nextSelectedId) }
-    }
-
-    fun setBalanceMode(mode: BalanceMode) {
-        commitState { it.copy(balanceMode = mode) }
-    }
-
-    fun selectBalanceSlot(slotId: Int) {
-        commitState {
-            it.copy(
-                selectedBalanceId = slotId,
-                balanceMode = BalanceMode.INDIVIDUAL
-            )
-        }
+    fun setMultiTableMode(enabled: Boolean) {
+        commitState { it.copy(isMultiTableMode = enabled) }
     }
 
     fun updateMaxBetPctInput(rawInput: String) {
@@ -157,18 +121,6 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
 
     fun selectMinBetPreset(pct: Double) {
         commitState { it.copy(minBetPctInput = formatPresetPct(pct)) }
-    }
-
-    fun halveMinBetPct() {
-        val current = _uiState.value.minBetPctInput.toDoubleOrNull() ?: 0.15
-        val next = (current / 2.0).coerceAtLeast(0.0001)
-        commitState { it.copy(minBetPctInput = formatPresetPct(next)) }
-    }
-
-    fun doubleMinBetPct() {
-        val current = _uiState.value.minBetPctInput.toDoubleOrNull() ?: 0.15
-        val next = (current * 2.0).coerceAtMost(100.0)
-        commitState { it.copy(minBetPctInput = formatPresetPct(next)) }
     }
 
     fun updateMultiplierInput(rawInput: String) {
@@ -253,10 +205,6 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
-    fun setAdvanceMode(enabled: Boolean) {
-        commitState { it.copy(isAdvanceMode = enabled) }
-    }
-
     fun updateIncreaseOnLossInput(rawInput: String) {
         val sanitized = sanitizeDecimalInput(rawInput, maxDecimals = 4)
         commitState { it.copy(increaseOnLossPctInput = sanitized) }
@@ -274,8 +222,12 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
         commitState { it.copy(decimalPrecision = precision.coerceIn(2, 8)) }
     }
 
-    fun setCurrencyPrefix(prefix: String) {
-        commitState { it.copy(currencyPrefix = prefix) }
+    fun setActiveTab(tabName: String) {
+        commitState { it.copy(activeTab = tabName) }
+    }
+
+    fun selectMultiSlot(slotId: Int) {
+        commitState { it.copy(selectedMultiSlot = slotId.coerceIn(0, 3)) }
     }
 
     fun resetParametersToDefaults() {
@@ -300,31 +252,26 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
         viewModelScope.launch {
             repository.saveState(
                 PersistedCalculatorState(
-                    balances = next.balances,
-                    balanceMode = next.balanceMode,
-                    selectedBalanceId = next.selectedBalanceId,
+                    bankrollInput = next.bankrollInput,
+                    multiTableBalances = next.multiTableBalances,
+                    isMultiTableMode = next.isMultiTableMode,
                     maxBetPctInput = next.maxBetPctInput,
                     minBetPctInput = next.minBetPctInput,
                     multiplierInput = next.multiplierInput,
                     rollDirection = next.rollDirection,
                     increaseOnLossPctInput = next.increaseOnLossPctInput,
-                    isAdvanceMode = next.isAdvanceMode,
                     tableFilterMode = next.tableFilterMode,
                     decimalPrecision = next.decimalPrecision,
-                    currencyPrefix = next.currencyPrefix
+                    activeTab = next.activeTab,
+                    selectedMultiSlot = next.selectedMultiSlot
                 )
             )
         }
     }
 
     private fun recalculate(state: DiceCalculatorUiState): DiceCalculatorUiState {
-        val combined = state.balances.sumOf { it.numericValue }
-        val selectedSlot = state.balances.find { it.id == state.selectedBalanceId }
-            ?: state.balances.firstOrNull()
-        val activeBankroll = when (state.balanceMode) {
-            BalanceMode.COMBINED -> combined
-            BalanceMode.INDIVIDUAL -> selectedSlot?.numericValue ?: 0.0
-        }
+        val activeBankroll = state.bankrollInput.toDoubleOrNull()
+            ?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
 
         val maxBetPct = (state.maxBetPctInput.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100.0)
         val minBetPct = (state.minBetPctInput.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100.0)
@@ -355,7 +302,30 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
             increaseOnLossPct = increasePct
         )
 
-        val comparisons = state.balances.map { slot ->
+        val multiFilter = if (state.tableFilterMode == TableFilterMode.ALL_STEPS) {
+            TableFilterMode.ALL_STEPS
+        } else {
+            TableFilterMode.MILESTONES
+        }
+        val perSlotRows = state.multiTableBalances.map { slot ->
+            DiceCalculatorEngine.generateLossRows(
+                bankroll = slot.numericValue,
+                minBetPct = minBetPct,
+                maxBetPct = maxBetPct,
+                multiplier = multiplier,
+                increaseOnLossPct = increasePct,
+                filterMode = multiFilter
+            )
+        }
+        val rowCount = perSlotRows.firstOrNull()?.size ?: 0
+        val multiTableRows = (0 until rowCount).map { idx ->
+            MultiBalanceLossRow(
+                lossNumber = perSlotRows[0][idx].lossNumber,
+                slots = perSlotRows.map { it[idx] }
+            )
+        }
+
+        val comparisons = state.multiTableBalances.map { slot ->
             val slotBalance = slot.numericValue
             val slotBust = DiceCalculatorEngine.calculateBustSummary(
                 bankroll = slotBalance,
@@ -374,7 +344,6 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
         }
 
         return state.copy(
-            combinedBalance = combined,
             activeBankroll = activeBankroll,
             maxBetPct = maxBetPct,
             minBetPct = minBetPct,
@@ -387,6 +356,7 @@ class DiceCalculatorViewModel(application: Application) : AndroidViewModel(appli
             increaseOnLossPct = increasePct,
             breakEvenIncreasePct = breakEvenPct,
             lossRows = rows,
+            multiTableRows = multiTableRows,
             bustSummary = bust,
             balanceComparisons = comparisons
         )

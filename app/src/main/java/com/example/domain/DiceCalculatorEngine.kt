@@ -39,6 +39,11 @@ data class LossStepRow(
     val bankrollUsedPercent: Double
 )
 
+data class MultiBalanceLossRow(
+    val lossNumber: Int,
+    val slots: List<LossStepRow>
+)
+
 data class BustSummary(
     val bustLossNumber: Int?,
     val cumulativeLossBeforeBust: Double,

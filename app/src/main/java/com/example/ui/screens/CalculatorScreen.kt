@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,35 +9,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Loop
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,22 +37,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.domain.BalanceMode
 import com.example.domain.DiceCalculatorEngine
 import com.example.domain.RollDirection
 import com.example.ui.DiceCalculatorUiState
-import com.example.ui.components.FieldSectionLabel
 import com.example.ui.components.StakeDiceRangeSlider
 import com.example.ui.components.StakeNumericField
 import com.example.ui.components.StakePresetChip
-import com.example.ui.components.StakeSegmentedControl
-import com.example.ui.components.StatusBadge
-import com.example.ui.theme.StakeActivePill
 import com.example.ui.theme.StakeBgDark
-import com.example.ui.theme.StakeBluePrimary
 import com.example.ui.theme.StakeBorder
 import com.example.ui.theme.StakeCardSurface
-import com.example.ui.theme.StakeElevatedSurface
 import com.example.ui.theme.StakeLossRed
 import com.example.ui.theme.StakeTextMuted
 import com.example.ui.theme.StakeTextSecondary
@@ -73,36 +57,26 @@ import kotlin.math.abs
 
 private val MaxBetPresets = listOf(0.5, 1.0, 2.0, 3.0, 4.0, 5.0)
 private val MinBetPresets = listOf(0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5)
-private val IncreasePresets = listOf(0.0, 5.0, 10.0, 25.0, 50.0, 100.0)
+private val IncreasePresets = listOf(0.0, 10.0, 25.0, 50.0, 100.0)
 
 @Composable
 fun CalculatorScreen(
     uiState: DiceCalculatorUiState,
-    onBalanceChange: (Int, String) -> Unit,
-    onAddBalance: () -> Unit,
-    onRemoveBalance: (Int) -> Unit,
-    onBalanceModeChange: (BalanceMode) -> Unit,
-    onSelectBalanceSlot: (Int) -> Unit,
+    onBankrollChange: (String) -> Unit,
     onMaxBetPctChange: (String) -> Unit,
     onSelectMaxBetPreset: (Double) -> Unit,
     onMinBetPctChange: (String) -> Unit,
     onSelectMinBetPreset: (Double) -> Unit,
-    onHalveMinBet: () -> Unit,
-    onDoubleMinBet: () -> Unit,
     onMultiplierChange: (String) -> Unit,
     onRollTargetChange: (String) -> Unit,
     onWinChanceChange: (String) -> Unit,
     onSliderTargetChange: (Float) -> Unit,
     onToggleRollDirection: () -> Unit,
-    onAdvanceModeChange: (Boolean) -> Unit,
     onIncreaseOnLossChange: (String) -> Unit,
     onSelectIncreasePreset: (Double) -> Unit,
-    onOpenFullTable: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val decimals = uiState.decimalPrecision
-    val prefix = uiState.currencyPrefix
-    val milestonePreview = uiState.lossRows.take(12)
 
     Box(
         modifier = modifier
@@ -112,202 +86,62 @@ fun CalculatorScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 600.dp)
+                .widthIn(max = 620.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 1. Multi-Balance Inputer Card (No Quick Balance buttons)
+            // 1. Single Bankroll Balance Input
             item {
                 Surface(
                     color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.bankroll_balance_title),
-                                    color = StakeTextWhite,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = stringResource(R.string.multi_balance_subtitle),
-                                    color = StakeTextMuted,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(StakeElevatedSurface)
-                                    .border(1.dp, StakeBorder, RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onAddBalance)
-                                    .testTag("add_balance_slot_button")
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Add,
-                                    contentDescription = stringResource(R.string.add_balance),
-                                    tint = StakeBluePrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Add",
-                                    color = StakeTextWhite,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        StakeSegmentedControl(
-                            leftLabel = stringResource(R.string.mode_combined),
-                            rightLabel = stringResource(R.string.mode_individual),
-                            isRightSelected = uiState.balanceMode == BalanceMode.INDIVIDUAL,
-                            onSelectLeft = { onBalanceModeChange(BalanceMode.COMBINED) },
-                            onSelectRight = { onBalanceModeChange(BalanceMode.INDIVIDUAL) },
-                            leftTag = "balance_mode_combined",
-                            rightTag = "balance_mode_individual"
+                        Text(
+                            text = stringResource(R.string.bankroll_balance_title),
+                            color = StakeTextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
-
-                        uiState.balances.forEachIndexed { index, slot ->
-                            val isSelectedSlot = uiState.balanceMode == BalanceMode.INDIVIDUAL &&
-                                uiState.selectedBalanceId == slot.id
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                // Slot number badge (tap to activate slot)
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isSelectedSlot) StakeBluePrimary else StakeElevatedSurface
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (isSelectedSlot) StakeBluePrimary else StakeBorder,
-                                            RoundedCornerShape(8.dp)
-                                        )
-                                        .clickable { onSelectBalanceSlot(slot.id) }
-                                        .testTag("balance_slot_badge_${slot.id}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "${index + 1}",
-                                        color = StakeTextWhite,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-
-                                StakeNumericField(
-                                    value = slot.amountInput,
-                                    onValueChange = { onBalanceChange(slot.id, it) },
-                                    placeholder = "0.00000000 (${slot.label})",
-                                    testTag = "balance_input_${slot.id}",
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                if (uiState.balances.size > 1) {
-                                    IconButton(
-                                        onClick = { onRemoveBalance(slot.id) },
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .testTag("remove_balance_${slot.id}")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.DeleteOutline,
-                                            contentDescription = stringResource(R.string.remove_balance),
-                                            tint = StakeTextMuted,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Active Bankroll readout bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(StakeBgDark)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (uiState.balanceMode == BalanceMode.COMBINED) {
-                                    "Active Bankroll (Total)"
-                                } else {
-                                    val activeLabel = uiState.balances
-                                        .find { it.id == uiState.selectedBalanceId }?.label
-                                        ?: "Selected"
-                                    "Active Bankroll ($activeLabel)"
-                                },
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = DiceCalculatorEngine.formatAmount(
-                                    uiState.activeBankroll,
-                                    decimals,
-                                    prefix
-                                ),
-                                style = TabularNumericStyle.copy(
-                                    color = StakeWinGreen,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                        }
+                        StakeNumericField(
+                            value = uiState.bankrollInput,
+                            onValueChange = onBankrollChange,
+                            placeholder = "0.00000000",
+                            testTag = "bankroll_balance_input"
+                        )
                     }
                 }
             }
 
-            // 2. Max Bet Amt % & Min Bet Amt % Card (Handwritten Note Specification)
+            // 2. Max Bet % & Min Bet % Sizing Card
             item {
                 Surface(
                     color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Max Bet Amt % Set
-                        FieldSectionLabel(
+                        Text(
                             text = stringResource(R.string.max_bet_amt_label),
-                            rightText = "Default 0.5%"
+                            color = StakeTextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StakeNumericField(
                                 value = uiState.maxBetPctInput,
@@ -317,50 +151,20 @@ fun CalculatorScreen(
                                     Text(
                                         text = "%",
                                         color = StakeTextSecondary,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
+                                        modifier = Modifier.padding(end = 6.dp)
                                     )
                                 },
                                 testTag = "max_bet_pct_input",
-                                modifier = Modifier.weight(0.44f)
+                                modifier = Modifier.weight(0.42f)
                             )
-
-                            // Amt of Bankroll calculated readout
-                            Column(
-                                modifier = Modifier
-                                    .weight(0.56f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(StakeBgDark)
-                                    .border(1.dp, StakeBorder, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 10.dp),
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.amt_of_bankroll),
-                                    color = StakeTextMuted,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = DiceCalculatorEngine.formatAmount(
-                                        uiState.maxBetAmount,
-                                        decimals,
-                                        prefix
-                                    ),
-                                    style = TabularNumericStyle.copy(
-                                        color = StakeTextWhite,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            CalculatedAmountBox(
+                                label = stringResource(R.string.amt_of_bankroll),
+                                amount = DiceCalculatorEngine.formatAmount(uiState.maxBetAmount, decimals),
+                                modifier = Modifier.weight(0.58f)
+                            )
                         }
-
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -368,27 +172,26 @@ fun CalculatorScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             MaxBetPresets.forEach { pct ->
-                                val isSelected = abs(uiState.maxBetPct - pct) < 0.0001
                                 StakePresetChip(
                                     label = DiceCalculatorEngine.formatPercent(pct),
-                                    selected = isSelected,
+                                    selected = abs(uiState.maxBetPct - pct) < 0.0001,
                                     onClick = { onSelectMaxBetPreset(pct) },
                                     testTag = "max_bet_chip_$pct"
                                 )
                             }
                         }
 
-                        HorizontalDivider(color = StakeBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = StakeBorder.copy(alpha = 0.45f))
 
-                        // Min Bet Amt % Set (Base Bet)
-                        FieldSectionLabel(
+                        Text(
                             text = stringResource(R.string.min_bet_amt_label),
-                            rightText = "Default 0.15%"
+                            color = StakeTextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             StakeNumericField(
                                 value = uiState.minBetPctInput,
@@ -398,94 +201,20 @@ fun CalculatorScreen(
                                     Text(
                                         text = "%",
                                         color = StakeTextSecondary,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
+                                        modifier = Modifier.padding(end = 6.dp)
                                     )
                                 },
                                 testTag = "min_bet_pct_input",
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(0.42f)
                             )
-
-                            Spacer(modifier = Modifier.width(6.dp))
-
-                            // Screenshot-matched 1/2 | 2x bar
-                            Row(
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(StakeElevatedSurface)
-                                    .border(1.dp, StakeBorder, RoundedCornerShape(8.dp)),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clickable(onClick = onHalveMinBet)
-                                        .testTag("halve_bet_button")
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "½",
-                                        color = StakeTextWhite,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(22.dp)
-                                        .background(StakeBorder)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .clickable(onClick = onDoubleMinBet)
-                                        .testTag("double_bet_button")
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "2×",
-                                        color = StakeTextWhite,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-
-                        // Calculated Base Bet Amount bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(StakeBgDark)
-                                .border(1.dp, StakeBorder, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Base Bet Amount (Loss #1)",
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = DiceCalculatorEngine.formatAmount(
-                                    uiState.minBetAmount,
-                                    decimals,
-                                    prefix
-                                ),
-                                style = TabularNumericStyle.copy(
-                                    color = StakeTextWhite,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            CalculatedAmountBox(
+                                label = "Base Bet (Loss #1)",
+                                amount = DiceCalculatorEngine.formatAmount(uiState.minBetAmount, decimals),
+                                modifier = Modifier.weight(0.58f)
                             )
                         }
-
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -493,10 +222,9 @@ fun CalculatorScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             MinBetPresets.forEach { pct ->
-                                val isSelected = abs(uiState.minBetPct - pct) < 0.0001
                                 StakePresetChip(
                                     label = DiceCalculatorEngine.formatPercent(pct),
-                                    selected = isSelected,
+                                    selected = abs(uiState.minBetPct - pct) < 0.0001,
                                     onClick = { onSelectMinBetPreset(pct) },
                                     testTag = "min_bet_chip_$pct"
                                 )
@@ -506,18 +234,18 @@ fun CalculatorScreen(
                 }
             }
 
-            // 3. Screenshot-Matched Dice Slider, Multiplier/Roll/WinChance, Profit on Win & Advance Mode
+            // 3. Dice Controls (Slider + Multiplier / Roll Over / Win Chance + Increase on Loss %)
             item {
                 Surface(
                     color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         StakeDiceRangeSlider(
                             rollTarget = uiState.rollTarget,
@@ -525,14 +253,13 @@ fun CalculatorScreen(
                             onTargetChanged = onSliderTargetChange
                         )
 
-                        // 3-column inputs: Multiplier | Roll Over | Win Chance
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.multiplier_label),
@@ -551,7 +278,7 @@ fun CalculatorScreen(
 
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = if (uiState.rollDirection == RollDirection.OVER) {
@@ -572,7 +299,7 @@ fun CalculatorScreen(
                                     trailingContent = {
                                         Box(
                                             modifier = Modifier
-                                                .size(34.dp)
+                                                .size(32.dp)
                                                 .clip(CircleShape)
                                                 .clickable(onClick = onToggleRollDirection)
                                                 .testTag("swap_roll_direction_button"),
@@ -582,7 +309,7 @@ fun CalculatorScreen(
                                                 imageVector = Icons.Filled.Loop,
                                                 contentDescription = stringResource(R.string.swap_roll_direction),
                                                 tint = StakeTextWhite,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(17.dp)
                                             )
                                         }
                                     },
@@ -592,7 +319,7 @@ fun CalculatorScreen(
 
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.win_chance_label),
@@ -610,7 +337,7 @@ fun CalculatorScreen(
                                         Text(
                                             text = "%",
                                             color = StakeTextSecondary,
-                                            fontSize = 13.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(end = 6.dp)
                                         )
@@ -620,365 +347,137 @@ fun CalculatorScreen(
                             }
                         }
 
-                        // Profit on Win
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FieldSectionLabel(
-                                text = stringResource(R.string.profit_on_win_label),
-                                rightText = "${DiceCalculatorEngine.formatPercent(uiState.multiplier * 100 - 100, 1)} ROI"
-                            )
-                            StakeNumericField(
-                                value = DiceCalculatorEngine.formatAmount(
-                                    uiState.profitOnWin,
-                                    decimals,
-                                    prefix
-                                ),
-                                onValueChange = {},
-                                readOnly = true,
-                                showClearButton = false,
-                                testTag = "profit_on_win_display"
-                            )
-                        }
+                        HorizontalDivider(color = StakeBorder.copy(alpha = 0.45f))
 
-                        // Standard / Advance segmented control (styled like Manual / Auto)
-                        StakeSegmentedControl(
-                            leftLabel = stringResource(R.string.tab_standard),
-                            rightLabel = stringResource(R.string.tab_advance),
-                            isRightSelected = uiState.isAdvanceMode,
-                            onSelectLeft = { onAdvanceModeChange(false) },
-                            onSelectRight = { onAdvanceModeChange(true) },
-                            leftTag = "mode_standard_tab",
-                            rightTag = "mode_advance_tab"
-                        )
-
-                        AnimatedVisibility(visible = uiState.isAdvanceMode) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FieldSectionLabel(
-                                    text = stringResource(R.string.increase_on_loss_label),
-                                    rightText = "Break-even: ${
-                                        DiceCalculatorEngine.formatPercent(
-                                            uiState.breakEvenIncreasePct,
-                                            1
-                                        )
-                                    }"
-                                )
-
-                                StakeNumericField(
-                                    value = uiState.increaseOnLossPctInput,
-                                    onValueChange = onIncreaseOnLossChange,
-                                    placeholder = "0",
-                                    trailingContent = {
-                                        Text(
-                                            text = "%",
-                                            color = StakeTextSecondary,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 6.dp)
-                                        )
-                                    },
-                                    testTag = "increase_on_loss_input"
-                                )
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    IncreasePresets.forEach { pct ->
-                                        val isSelected = abs(uiState.increaseOnLossPct - pct) < 0.0001
-                                        StakePresetChip(
-                                            label = if (pct == 0.0) "0% Flat" else DiceCalculatorEngine.formatPercent(pct),
-                                            selected = isSelected,
-                                            onClick = { onSelectIncreasePreset(pct) },
-                                            testTag = "increase_chip_$pct"
-                                        )
-                                    }
-                                    val breakEven = uiState.breakEvenIncreasePct
-                                    if (IncreasePresets.none { abs(it - breakEven) < 0.1 }) {
-                                        StakePresetChip(
-                                            label = "Break-even ${DiceCalculatorEngine.formatPercent(breakEven, 1)}",
-                                            selected = abs(uiState.increaseOnLossPct - breakEven) < 0.1,
-                                            onClick = { onSelectIncreasePreset(breakEven) },
-                                            testTag = "increase_chip_breakeven"
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Bust Threshold Analysis Card
-            item {
-                val bust = uiState.bustSummary
-                Surface(
-                    color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            if (bust.bustLossNumber != null && bust.bustLossNumber <= 20) {
-                                StakeLossRed.copy(alpha = 0.6f)
-                            } else {
-                                StakeBorder.copy(alpha = 0.6f)
-                            },
-                            RoundedCornerShape(14.dp)
-                        )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.WarningAmber,
-                                contentDescription = null,
-                                tint = if (bust.bustLossNumber != null) StakeWarningAmber else StakeWinGreen,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.bust_analysis_title),
-                                color = StakeTextWhite,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        if (uiState.activeBankroll <= 0.0 || uiState.minBetAmount <= 0.0) {
-                            Text(
-                                text = "Enter a Bankroll Balance above to see the exact loss step where your bankroll busts.",
-                                color = StakeTextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                StatMiniCard(
-                                    label = stringResource(R.string.busts_at_loss),
-                                    value = bust.bustLossNumber?.let { "Loss #$it" } ?: "> 10,000",
-                                    accentColor = StakeLossRed,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StatMiniCard(
-                                    label = stringResource(R.string.max_safe_losses),
-                                    value = "${bust.maxSafeLosses} losses",
-                                    accentColor = StakeWinGreen,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                StatMiniCard(
-                                    label = "Total at Bust Step",
-                                    value = if (bust.bustLossNumber != null) {
-                                        DiceCalculatorEngine.formatAmount(
-                                            bust.cumulativeLossAtBust,
-                                            decimals,
-                                            prefix
-                                        )
-                                    } else {
-                                        "—"
-                                    },
-                                    accentColor = StakeTextWhite,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StatMiniCard(
-                                    label = stringResource(R.string.max_bet_exceeded_at),
-                                    value = bust.maxBetExceededAtLoss?.let { "Loss #$it" }
-                                        ?: "Within Max",
-                                    accentColor = if (bust.maxBetExceededAtLoss != null) {
-                                        StakeWarningAmber
-                                    } else {
-                                        StakeWinGreen
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            if (bust.oneInOdds != null && bust.bustLossNumber != null) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(StakeBgDark)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "${stringResource(R.string.streak_odds)} (${bust.bustLossNumber} losses)",
-                                        color = StakeTextSecondary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "1 in ${DiceCalculatorEngine.formatCompactNumber(bust.oneInOdds)}",
-                                        style = TabularNumericStyle.copy(
-                                            color = StakeBluePrimary,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 5. Cumulative Loss Milestones Preview Card + Blue CTA
-            item {
-                Surface(
-                    color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.loss_table_title),
-                                color = StakeTextWhite,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                                text = stringResource(R.string.increase_on_loss_label),
+                                color = StakeTextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "1, 5..100, 110..200",
-                                color = StakeTextMuted,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                text = "Profit on Win: ${
+                                    DiceCalculatorEngine.formatAmount(uiState.profitOnWin, decimals)
+                                }",
+                                style = TabularNumericStyle.copy(
+                                    color = StakeWinGreen,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             )
                         }
 
-                        // Table Header
+                        StakeNumericField(
+                            value = uiState.increaseOnLossPctInput,
+                            onValueChange = onIncreaseOnLossChange,
+                            placeholder = "0",
+                            trailingContent = {
+                                Text(
+                                    text = "%",
+                                    color = StakeTextSecondary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(end = 6.dp)
+                                )
+                            },
+                            testTag = "increase_on_loss_input"
+                        )
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(StakeBgDark)
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.col_loss),
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(0.18f)
-                            )
-                            Text(
-                                text = stringResource(R.string.col_bet_amt),
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(0.32f)
-                            )
-                            Text(
-                                text = stringResource(R.string.col_total_loss),
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(0.32f)
-                            )
-                            Text(
-                                text = stringResource(R.string.col_status),
-                                color = StakeTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(0.18f)
-                            )
-                        }
-
-                        milestonePreview.forEach { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${row.lossNumber}",
-                                    style = TabularNumericStyle.copy(
-                                        color = StakeTextWhite,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    modifier = Modifier.weight(0.18f)
+                            IncreasePresets.forEach { pct ->
+                                StakePresetChip(
+                                    label = if (pct == 0.0) "0% Flat" else DiceCalculatorEngine.formatPercent(pct),
+                                    selected = abs(uiState.increaseOnLossPct - pct) < 0.0001,
+                                    onClick = { onSelectIncreasePreset(pct) },
+                                    testTag = "increase_chip_$pct"
                                 )
-                                Text(
-                                    text = DiceCalculatorEngine.formatAmount(
-                                        row.betAmount,
-                                        decimals.coerceAtMost(6),
-                                        prefix
-                                    ),
-                                    style = TabularNumericStyle.copy(
-                                        color = StakeTextWhite,
-                                        fontSize = 12.sp
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(0.32f)
-                                )
-                                Text(
-                                    text = DiceCalculatorEngine.formatAmount(
-                                        row.cumulativeLoss,
-                                        decimals.coerceAtMost(6),
-                                        prefix
-                                    ),
-                                    style = TabularNumericStyle.copy(
-                                        color = if (row.isBust) StakeLossRed else StakeTextSecondary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(0.32f)
-                                )
-                                Box(modifier = Modifier.weight(0.18f)) {
-                                    StatusBadge(
-                                        isBust = row.isBust,
-                                        exceedsMaxBet = row.exceedsMaxBet
-                                    )
-                                }
                             }
-                            HorizontalDivider(color = StakeBorder.copy(alpha = 0.25f))
+                            val breakEven = uiState.breakEvenIncreasePct
+                            if (IncreasePresets.none { abs(it - breakEven) < 0.1 }) {
+                                StakePresetChip(
+                                    label = "Break-even ${DiceCalculatorEngine.formatPercent(breakEven, 1)}",
+                                    selected = abs(uiState.increaseOnLossPct - breakEven) < 0.1,
+                                    onClick = { onSelectIncreasePreset(breakEven) },
+                                    testTag = "increase_chip_breakeven"
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Four-Metric Summary (Busts At, Safe Losses, > Max Bet, Cumulative Loss)
+            item {
+                val bust = uiState.bustSummary
+                Surface(
+                    color = StakeCardSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CompactStatBox(
+                                label = "Busts At",
+                                value = if (uiState.activeBankroll <= 0.0) {
+                                    "—"
+                                } else {
+                                    bust.bustLossNumber?.let { "Loss #$it" } ?: ">10,000"
+                                },
+                                color = StakeLossRed,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CompactStatBox(
+                                label = "Safe Losses",
+                                value = if (uiState.activeBankroll <= 0.0) "—" else "${bust.maxSafeLosses}",
+                                color = StakeWinGreen,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
-                        Button(
-                            onClick = onOpenFullTable,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = StakeBluePrimary,
-                                contentColor = StakeTextWhite
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("open_full_table_button")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "View Full Loss Table (Up to 200)",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
+                            CompactStatBox(
+                                label = "> Max Bet",
+                                value = if (uiState.activeBankroll <= 0.0) {
+                                    "—"
+                                } else {
+                                    bust.maxBetExceededAtLoss?.let { "Loss #$it" } ?: "Never"
+                                },
+                                color = if (bust.maxBetExceededAtLoss != null) StakeWarningAmber else StakeTextWhite,
+                                modifier = Modifier.weight(1f)
+                            )
+                            CompactStatBox(
+                                label = "Cumulative Loss",
+                                value = if (uiState.activeBankroll <= 0.0) {
+                                    "—"
+                                } else {
+                                    DiceCalculatorEngine.formatAmount(
+                                        bust.cumulativeLossBeforeBust,
+                                        decimals
+                                    )
+                                },
+                                color = StakeTextWhite,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -989,33 +488,67 @@ fun CalculatorScreen(
 }
 
 @Composable
-private fun StatMiniCard(
+private fun CalculatedAmountBox(
     label: String,
-    value: String,
-    accentColor: androidx.compose.ui.graphics.Color,
+    amount: String,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .height(46.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(StakeBgDark)
-            .border(1.dp, StakeBorder.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .border(1.dp, StakeBorder, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = label,
             color = StakeTextMuted,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+        Text(
+            text = amount,
+            style = TabularNumericStyle.copy(
+                color = StakeTextWhite,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CompactStatBox(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(StakeBgDark)
+            .border(1.dp, StakeBorder.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            color = StakeTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
         )
         Text(
             text = value,
             style = TabularNumericStyle.copy(
-                color = accentColor,
-                fontSize = 14.sp,
+                color = color,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             ),
             maxLines = 1,

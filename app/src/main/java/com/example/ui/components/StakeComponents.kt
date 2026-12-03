@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,16 +29,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -65,7 +62,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.domain.BalanceMode
 import com.example.domain.DiceCalculatorEngine
 import com.example.domain.RollDirection
 import com.example.ui.theme.StakeActivePill
@@ -79,7 +75,6 @@ import com.example.ui.theme.StakeLossRed
 import com.example.ui.theme.StakeTextMuted
 import com.example.ui.theme.StakeTextSecondary
 import com.example.ui.theme.StakeTextWhite
-import com.example.ui.theme.StakeWarningAmber
 import com.example.ui.theme.StakeWinGreen
 import com.example.ui.theme.TabularNumericStyle
 import kotlin.math.roundToInt
@@ -102,27 +97,18 @@ enum class AppDestination(
         unselectedIcon = Icons.Outlined.TableChart,
         tag = "nav_loss_table"
     ),
-    BALANCES(
-        labelRes = R.string.nav_balances,
-        selectedIcon = Icons.Filled.AccountBalanceWallet,
-        unselectedIcon = Icons.Outlined.AccountBalanceWallet,
-        tag = "nav_balances"
-    ),
-    SETTINGS(
-        labelRes = R.string.nav_settings,
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
-        tag = "nav_settings"
+    MULTIPLE(
+        labelRes = R.string.nav_multiple,
+        selectedIcon = Icons.Filled.GridOn,
+        unselectedIcon = Icons.Outlined.GridOn,
+        tag = "nav_multiple"
     )
 }
 
 @Composable
 fun StakeTopHeaderBar(
     activeBankroll: Double,
-    balanceMode: BalanceMode,
     decimals: Int,
-    prefix: String,
-    onWalletClick: () -> Unit,
     onResetClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -139,22 +125,21 @@ fun StakeTopHeaderBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Brand title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(7.dp))
                         .background(StakeBluePrimary),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "2×",
                         color = StakeTextWhite,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -167,7 +152,6 @@ fun StakeTopHeaderBar(
                 )
             }
 
-            // Center Balance Pill (Stake header style)
             Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -175,27 +159,12 @@ fun StakeTopHeaderBar(
                     .clip(RoundedCornerShape(24.dp))
                     .background(StakeBgDark)
                     .border(1.dp, StakeBorder, RoundedCornerShape(24.dp))
-                    .clickable(onClick = onWalletClick)
                     .testTag("top_balance_pill")
-                    .padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(StakeElevatedSurface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (balanceMode == BalanceMode.COMBINED) "Σ" else "1",
-                        color = StakeTextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
                 Text(
-                    text = DiceCalculatorEngine.formatAmount(activeBankroll, decimals, prefix),
+                    text = DiceCalculatorEngine.formatAmount(activeBankroll, decimals),
                     style = TabularNumericStyle.copy(
                         color = StakeTextWhite,
                         fontSize = 14.sp,
@@ -203,25 +172,24 @@ fun StakeTopHeaderBar(
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp)
+                    modifier = Modifier.padding(end = 8.dp)
                 )
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .background(StakeBluePrimary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.AccountBalanceWallet,
-                        contentDescription = stringResource(R.string.nav_balances),
+                        contentDescription = null,
                         tint = StakeTextWhite,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
 
-            // Right Reset button
             IconButton(
                 onClick = onResetClick,
                 modifier = Modifier
@@ -249,7 +217,6 @@ fun StakeDiceRangeSlider(
     val fraction = (clamped / 100f).coerceIn(0.02f, 0.98f)
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Tick marks: 0, 25, 50, 75, 100
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -266,22 +233,22 @@ fun StakeDiceRangeSlider(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(StakeElevatedSurface)
-                .border(1.5.dp, StakeBorder, RoundedCornerShape(24.dp))
-                .padding(horizontal = 14.dp)
+                .border(1.5.dp, StakeBorder, RoundedCornerShape(22.dp))
+                .padding(horizontal = 12.dp)
                 .testTag("dice_range_slider"),
             contentAlignment = Alignment.CenterStart
         ) {
             val density = LocalDensity.current
             val trackWidthPx = with(density) { maxWidth.toPx() }
-            val thumbSize = 36.dp
+            val thumbSize = 34.dp
             val thumbWidthPx = with(density) { thumbSize.toPx() }
             val usablePx = (trackWidthPx - thumbWidthPx).coerceAtLeast(1f)
             val thumbOffsetPx = (fraction * usablePx).roundToInt()
@@ -289,7 +256,7 @@ fun StakeDiceRangeSlider(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(44.dp)
                     .pointerInput(rollDirection) {
                         detectTapGestures { offset ->
                             val newFraction = ((offset.x - thumbWidthPx / 2f) / usablePx)
@@ -307,12 +274,11 @@ fun StakeDiceRangeSlider(
                     },
                 contentAlignment = Alignment.CenterStart
             ) {
-                // Inner dark pill well
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(22.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(StakeBgDark)
                         .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.CenterStart
@@ -320,7 +286,7 @@ fun StakeDiceRangeSlider(
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(10.dp)
+                            .height(9.dp)
                     ) {
                         val splitX = size.width * fraction
                         val leftColor = if (rollDirection == RollDirection.OVER) StakeLossRed else StakeWinGreen
@@ -342,11 +308,10 @@ fun StakeDiceRangeSlider(
                     }
                 }
 
-                // Blue Stake thumb with ||| lines
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(thumbOffsetPx, 0) }
-                        .size(width = thumbSize, height = 36.dp)
+                        .size(width = thumbSize, height = 34.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(StakeBluePrimary),
                     contentAlignment = Alignment.Center
@@ -359,7 +324,7 @@ fun StakeDiceRangeSlider(
                             Box(
                                 modifier = Modifier
                                     .width(2.dp)
-                                    .height(14.dp)
+                                    .height(13.dp)
                                     .clip(RoundedCornerShape(1.dp))
                                     .background(StakeTextWhite.copy(alpha = 0.85f))
                             )
@@ -384,11 +349,11 @@ fun StakeNumericField(
 ) {
     Row(
         modifier = modifier
-            .height(48.dp)
+            .height(46.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(StakeBgDark)
             .border(1.5.dp, StakeBorder, RoundedCornerShape(8.dp))
-            .padding(start = 12.dp, end = 6.dp),
+            .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -400,7 +365,7 @@ fun StakeNumericField(
                     text = placeholder,
                     style = TabularNumericStyle.copy(
                         color = StakeTextMuted,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
                     maxLines = 1,
@@ -414,7 +379,7 @@ fun StakeNumericField(
                 singleLine = true,
                 textStyle = TabularNumericStyle.copy(
                     color = StakeTextWhite,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
                 cursorBrush = SolidColor(StakeBluePrimary),
@@ -428,7 +393,7 @@ fun StakeNumericField(
         if (showClearButton && !readOnly && value.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .clickable { onValueChange("") }
                     .testTag("${testTag}_clear"),
@@ -436,7 +401,7 @@ fun StakeNumericField(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
                         .background(StakeActivePill),
                     contentAlignment = Alignment.Center
@@ -445,7 +410,7 @@ fun StakeNumericField(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.clear_input),
                         tint = StakeTextSecondary,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(11.dp)
                     )
                 }
             }
@@ -476,77 +441,26 @@ fun StakePresetChip(
 
     Box(
         modifier = modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
-            .padding(horizontal = 12.dp),
+            .padding(vertical = 3.dp)
+            .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = if (selected) StakeTextWhite else StakeTextSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-fun StakeSegmentedControl(
-    leftLabel: String,
-    rightLabel: String,
-    isRightSelected: Boolean,
-    onSelectLeft: () -> Unit,
-    onSelectRight: () -> Unit,
-    leftTag: String = "segment_left",
-    rightTag: String = "segment_right",
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(StakeBgDark)
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (!isRightSelected) StakeActivePill else Color.Transparent)
-                .clickable(onClick = onSelectLeft)
-                .testTag(leftTag),
+                .height(26.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(bgColor)
+                .border(1.dp, borderColor, RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = leftLabel,
-                color = if (!isRightSelected) StakeTextWhite else StakeTextSecondary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (isRightSelected) StakeActivePill else Color.Transparent)
-                .clickable(onClick = onSelectRight)
-                .testTag(rightTag),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = rightLabel,
-                color = if (isRightSelected) StakeTextWhite else StakeTextSecondary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
+                text = label,
+                color = if (selected) StakeTextWhite else StakeTextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
         }
     }
@@ -561,24 +475,24 @@ fun StakeFloatingBottomNav(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(StakeBgDeep.copy(alpha = 0.92f))
+            .background(StakeBgDeep.copy(alpha = 0.94f))
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             color = StakeCardSurface,
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(24.dp),
             tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, StakeBorder, RoundedCornerShape(28.dp))
+                .border(1.dp, StakeBorder, RoundedCornerShape(24.dp))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -588,29 +502,29 @@ fun StakeFloatingBottomNav(
                         targetValue = if (selected) StakeActivePill else Color.Transparent,
                         label = "navPill"
                     )
-                    Column(
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(RoundedCornerShape(20.dp))
                             .background(pillColor)
                             .clickable { onNavigate(dest) }
                             .minimumInteractiveComponentSize()
                             .testTag(dest.tag)
-                            .padding(vertical = 6.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
                             contentDescription = stringResource(dest.labelRes),
                             tint = if (selected) StakeTextWhite else StakeTextSecondary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(17.dp)
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(dest.labelRes),
                             color = if (selected) StakeTextWhite else StakeTextSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -618,63 +532,6 @@ fun StakeFloatingBottomNav(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun StatusBadge(
-    isBust: Boolean,
-    exceedsMaxBet: Boolean
-) {
-    val (label, bgColor, textColor) = when {
-        isBust -> Triple("BUST", StakeLossRed.copy(alpha = 0.2f), StakeLossRed)
-        exceedsMaxBet -> Triple(">MAX", StakeWarningAmber.copy(alpha = 0.2f), StakeWarningAmber)
-        else -> Triple("SAFE", StakeWinGreen.copy(alpha = 0.16f), StakeWinGreen)
-    }
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = textColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-fun FieldSectionLabel(
-    text: String,
-    rightText: String? = null,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            color = StakeTextSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        if (rightText != null) {
-            Text(
-                text = rightText,
-                style = TabularNumericStyle.copy(
-                    color = StakeTextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
         }
     }
 }

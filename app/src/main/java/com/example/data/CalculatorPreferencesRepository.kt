@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.domain.BalanceMode
 import com.example.domain.BalanceSlot
 import com.example.domain.RollDirection
 import com.example.domain.TableFilterMode
@@ -22,24 +21,24 @@ private val Context.calculatorDataStore: DataStore<Preferences> by preferencesDa
 )
 
 data class PersistedCalculatorState(
-    val balances: List<BalanceSlot> = defaultBalances(),
-    val balanceMode: BalanceMode = BalanceMode.COMBINED,
-    val selectedBalanceId: Int = 1,
+    val bankrollInput: String = "",
+    val multiTableBalances: List<BalanceSlot> = defaultMultiTableBalances(),
+    val isMultiTableMode: Boolean = false,
     val maxBetPctInput: String = "0.5",
     val minBetPctInput: String = "0.15",
     val multiplierInput: String = "2.0000",
     val rollDirection: RollDirection = RollDirection.OVER,
     val increaseOnLossPctInput: String = "0",
-    val isAdvanceMode: Boolean = false,
     val tableFilterMode: TableFilterMode = TableFilterMode.MILESTONES,
     val decimalPrecision: Int = 8,
-    val currencyPrefix: String = ""
+    val activeTab: String = "CALCULATOR",
+    val selectedMultiSlot: Int = 1
 ) {
     companion object {
-        fun defaultBalances(): List<BalanceSlot> = listOf(
-            BalanceSlot(id = 1, label = "Balance 1", amountInput = ""),
-            BalanceSlot(id = 2, label = "Balance 2", amountInput = ""),
-            BalanceSlot(id = 3, label = "Balance 3", amountInput = "")
+        fun defaultMultiTableBalances(): List<BalanceSlot> = listOf(
+            BalanceSlot(id = 1, label = "Bal 1", amountInput = ""),
+            BalanceSlot(id = 2, label = "Bal 2", amountInput = ""),
+            BalanceSlot(id = 3, label = "Bal 3", amountInput = "")
         )
     }
 }
@@ -47,26 +46,22 @@ data class PersistedCalculatorState(
 class CalculatorPreferencesRepository(private val context: Context) {
 
     private object Keys {
-        val BALANCES_JSON = stringPreferencesKey("balances_json")
-        val BALANCE_MODE = stringPreferencesKey("balance_mode")
-        val SELECTED_BALANCE_ID = intPreferencesKey("selected_balance_id")
+        val BANKROLL_INPUT = stringPreferencesKey("bankroll_input")
+        val MULTI_BALANCES_JSON = stringPreferencesKey("balances_json")
+        val IS_MULTI_TABLE_MODE = booleanPreferencesKey("is_multi_table_mode")
         val MAX_BET_PCT = stringPreferencesKey("max_bet_pct")
         val MIN_BET_PCT = stringPreferencesKey("min_bet_pct")
         val MULTIPLIER = stringPreferencesKey("multiplier")
         val ROLL_DIRECTION = stringPreferencesKey("roll_direction")
         val INCREASE_ON_LOSS_PCT = stringPreferencesKey("increase_on_loss_pct")
-        val IS_ADVANCE_MODE = booleanPreferencesKey("is_advance_mode")
         val TABLE_FILTER_MODE = stringPreferencesKey("table_filter_mode")
         val DECIMAL_PRECISION = intPreferencesKey("decimal_precision")
-        val CURRENCY_PREFIX = stringPreferencesKey("currency_prefix")
+        val ACTIVE_TAB = stringPreferencesKey("active_tab")
+        val SELECTED_MULTI_SLOT = intPreferencesKey("selected_multi_slot")
     }
 
     val stateFlow: Flow<PersistedCalculatorState> = context.calculatorDataStore.data.map { prefs ->
-        val balances = parseBalances(prefs[Keys.BALANCES_JSON])
-        val mode = prefs[Keys.BALANCE_MODE]?.let {
-            runCatching { BalanceMode.valueOf(it) }.getOrNull()
-        } ?: BalanceMode.COMBINED
-        val selectedId = prefs[Keys.SELECTED_BALANCE_ID] ?: balances.firstOrNull()?.id ?: 1
+        val multiBalances = parseBalances(prefs[Keys.MULTI_BALANCES_JSON])
         val direction = prefs[Keys.ROLL_DIRECTION]?.let {
             runCatching { RollDirection.valueOf(it) }.getOrNull()
         } ?: RollDirection.OVER
@@ -75,56 +70,56 @@ class CalculatorPreferencesRepository(private val context: Context) {
         } ?: TableFilterMode.MILESTONES
 
         PersistedCalculatorState(
-            balances = balances,
-            balanceMode = mode,
-            selectedBalanceId = selectedId,
+            bankrollInput = prefs[Keys.BANKROLL_INPUT] ?: "",
+            multiTableBalances = multiBalances,
+            isMultiTableMode = prefs[Keys.IS_MULTI_TABLE_MODE] ?: false,
             maxBetPctInput = prefs[Keys.MAX_BET_PCT] ?: "0.5",
             minBetPctInput = prefs[Keys.MIN_BET_PCT] ?: "0.15",
             multiplierInput = prefs[Keys.MULTIPLIER] ?: "2.0000",
             rollDirection = direction,
             increaseOnLossPctInput = prefs[Keys.INCREASE_ON_LOSS_PCT] ?: "0",
-            isAdvanceMode = prefs[Keys.IS_ADVANCE_MODE] ?: false,
             tableFilterMode = filter,
             decimalPrecision = (prefs[Keys.DECIMAL_PRECISION] ?: 8).coerceIn(2, 8),
-            currencyPrefix = prefs[Keys.CURRENCY_PREFIX] ?: ""
+            activeTab = prefs[Keys.ACTIVE_TAB] ?: "CALCULATOR",
+            selectedMultiSlot = (prefs[Keys.SELECTED_MULTI_SLOT] ?: 1).coerceIn(0, 3)
         )
     }
 
     suspend fun saveState(state: PersistedCalculatorState) {
         context.calculatorDataStore.edit { prefs ->
-            prefs[Keys.BALANCES_JSON] = encodeBalances(state.balances)
-            prefs[Keys.BALANCE_MODE] = state.balanceMode.name
-            prefs[Keys.SELECTED_BALANCE_ID] = state.selectedBalanceId
+            prefs[Keys.BANKROLL_INPUT] = state.bankrollInput
+            prefs[Keys.MULTI_BALANCES_JSON] = encodeBalances(state.multiTableBalances)
+            prefs[Keys.IS_MULTI_TABLE_MODE] = state.isMultiTableMode
             prefs[Keys.MAX_BET_PCT] = state.maxBetPctInput
             prefs[Keys.MIN_BET_PCT] = state.minBetPctInput
             prefs[Keys.MULTIPLIER] = state.multiplierInput
             prefs[Keys.ROLL_DIRECTION] = state.rollDirection.name
             prefs[Keys.INCREASE_ON_LOSS_PCT] = state.increaseOnLossPctInput
-            prefs[Keys.IS_ADVANCE_MODE] = state.isAdvanceMode
             prefs[Keys.TABLE_FILTER_MODE] = state.tableFilterMode.name
             prefs[Keys.DECIMAL_PRECISION] = state.decimalPrecision
-            prefs[Keys.CURRENCY_PREFIX] = state.currencyPrefix
+            prefs[Keys.ACTIVE_TAB] = state.activeTab
+            prefs[Keys.SELECTED_MULTI_SLOT] = state.selectedMultiSlot
         }
     }
 
     private fun parseBalances(rawJson: String?): List<BalanceSlot> {
-        if (rawJson.isNullOrBlank()) return PersistedCalculatorState.defaultBalances()
+        if (rawJson.isNullOrBlank()) return PersistedCalculatorState.defaultMultiTableBalances()
         return runCatching {
             val array = JSONArray(rawJson)
             val list = buildList {
-                for (i in 0 until array.length()) {
+                for (i in 0 until minOf(array.length(), 3)) {
                     val obj = array.getJSONObject(i)
                     add(
                         BalanceSlot(
                             id = obj.optInt("id", i + 1),
-                            label = obj.optString("label", "Balance ${i + 1}"),
+                            label = "Bal ${i + 1}",
                             amountInput = obj.optString("amount", "")
                         )
                     )
                 }
             }
-            list.ifEmpty { PersistedCalculatorState.defaultBalances() }
-        }.getOrElse { PersistedCalculatorState.defaultBalances() }
+            if (list.size == 3) list else PersistedCalculatorState.defaultMultiTableBalances()
+        }.getOrElse { PersistedCalculatorState.defaultMultiTableBalances() }
     }
 
     private fun encodeBalances(balances: List<BalanceSlot>): String {

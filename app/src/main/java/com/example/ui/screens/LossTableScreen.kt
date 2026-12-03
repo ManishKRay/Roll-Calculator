@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,16 +46,15 @@ import com.example.domain.LossStepRow
 import com.example.domain.TableFilterMode
 import com.example.ui.DiceCalculatorUiState
 import com.example.ui.components.StakePresetChip
-import com.example.ui.components.StatusBadge
 import com.example.ui.theme.StakeBgDark
 import com.example.ui.theme.StakeBluePrimary
 import com.example.ui.theme.StakeBorder
 import com.example.ui.theme.StakeCardSurface
-import com.example.ui.theme.StakeElevatedSurface
 import com.example.ui.theme.StakeLossRed
 import com.example.ui.theme.StakeTextMuted
 import com.example.ui.theme.StakeTextSecondary
 import com.example.ui.theme.StakeTextWhite
+import com.example.ui.theme.StakeWarningAmber
 import com.example.ui.theme.StakeWinGreen
 import com.example.ui.theme.TabularNumericStyle
 
@@ -60,10 +63,10 @@ import com.example.ui.theme.TabularNumericStyle
 fun LossTableScreen(
     uiState: DiceCalculatorUiState,
     onFilterModeChange: (TableFilterMode) -> Unit,
+    onDecimalPrecisionChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val decimals = uiState.decimalPrecision
-    val prefix = uiState.currencyPrefix
     var expandedLossNumber by remember { mutableStateOf<Int?>(null) }
 
     Box(
@@ -74,317 +77,248 @@ fun LossTableScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .widthIn(max = 600.dp)
+                .widthIn(max = 620.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-            // Summary strip & Filter Chips
             item {
-                Surface(
-                    color = StakeCardSurface,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.loss_table_title),
-                                color = StakeTextWhite,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${DiceCalculatorEngine.formatFixedLabel(uiState.multiplier)}× • +${
-                                    DiceCalculatorEngine.formatPercent(uiState.increaseOnLossPct)
-                                }",
-                                color = StakeBluePrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SummaryPill(
-                                label = "Base (${DiceCalculatorEngine.formatPercent(uiState.minBetPct)})",
-                                value = DiceCalculatorEngine.formatAmount(
-                                    uiState.minBetAmount,
-                                    decimals.coerceAtMost(6),
-                                    prefix
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                            SummaryPill(
-                                label = "Max (${DiceCalculatorEngine.formatPercent(uiState.maxBetPct)})",
-                                value = DiceCalculatorEngine.formatAmount(
-                                    uiState.maxBetAmount,
-                                    decimals.coerceAtMost(6),
-                                    prefix
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                            SummaryPill(
-                                label = "Bust Step",
-                                value = uiState.bustSummary.bustLossNumber?.let { "#$it" } ?: ">10k",
-                                modifier = Modifier.weight(0.75f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            StakePresetChip(
-                                label = stringResource(R.string.filter_milestones),
-                                selected = uiState.tableFilterMode == TableFilterMode.MILESTONES,
-                                onClick = { onFilterModeChange(TableFilterMode.MILESTONES) },
-                                testTag = "filter_milestones",
-                                modifier = Modifier.weight(1f)
-                            )
-                            StakePresetChip(
-                                label = stringResource(R.string.filter_all_steps),
-                                selected = uiState.tableFilterMode == TableFilterMode.ALL_STEPS,
-                                onClick = { onFilterModeChange(TableFilterMode.ALL_STEPS) },
-                                testTag = "filter_all_steps",
-                                modifier = Modifier.weight(1f)
-                            )
-                            StakePresetChip(
-                                label = stringResource(R.string.filter_until_bust),
-                                selected = uiState.tableFilterMode == TableFilterMode.UNTIL_BUST,
-                                onClick = { onFilterModeChange(TableFilterMode.UNTIL_BUST) },
-                                testTag = "filter_until_bust",
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Sticky table column header
-            stickyHeader {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(StakeElevatedSurface)
-                        .border(1.dp, StakeBorder, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = stringResource(R.string.col_loss),
-                        color = StakeTextWhite,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(0.17f)
+                    StakePresetChip(
+                        label = stringResource(R.string.filter_milestones),
+                        selected = uiState.tableFilterMode == TableFilterMode.MILESTONES,
+                        onClick = { onFilterModeChange(TableFilterMode.MILESTONES) },
+                        testTag = "filter_milestones"
                     )
-                    Text(
-                        text = stringResource(R.string.col_bet_amt),
-                        color = StakeTextWhite,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(0.32f)
+                    StakePresetChip(
+                        label = "1–200",
+                        selected = uiState.tableFilterMode == TableFilterMode.ALL_STEPS,
+                        onClick = { onFilterModeChange(TableFilterMode.ALL_STEPS) },
+                        testTag = "filter_all_steps"
                     )
-                    Text(
-                        text = stringResource(R.string.col_total_loss),
-                        color = StakeTextWhite,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(0.33f)
+                    StakePresetChip(
+                        label = stringResource(R.string.filter_until_bust),
+                        selected = uiState.tableFilterMode == TableFilterMode.UNTIL_BUST,
+                        onClick = { onFilterModeChange(TableFilterMode.UNTIL_BUST) },
+                        testTag = "filter_until_bust"
                     )
-                    Text(
-                        text = stringResource(R.string.col_status),
-                        color = StakeTextWhite,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(0.18f)
+                    Spacer(modifier = Modifier.weight(1f))
+                    StakePresetChip(
+                        label = "${decimals}d",
+                        selected = false,
+                        onClick = { onDecimalPrecisionChange(if (decimals == 8) 4 else 8) },
+                        testTag = "toggle_decimals_chip"
                     )
                 }
             }
 
-            items(
-                items = uiState.lossRows,
-                key = { it.lossNumber }
-            ) { row ->
-                val isExpanded = expandedLossNumber == row.lossNumber
-                LossStepCardRow(
-                    row = row,
-                    decimals = decimals,
-                    prefix = prefix,
-                    expanded = isExpanded,
-                    onClick = {
-                        expandedLossNumber = if (isExpanded) null else row.lossNumber
+            if (uiState.activeBankroll <= 0.0) {
+                item {
+                    Surface(
+                        color = StakeCardSurface,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .border(1.dp, StakeBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.TableChart,
+                                contentDescription = null,
+                                tint = StakeTextMuted,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.empty_loss_table_tip),
+                                color = StakeTextSecondary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
-                )
+                }
+            } else {
+                stickyHeader {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .background(StakeBluePrimary)
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.col_loss),
+                            color = StakeTextWhite,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(0.14f)
+                        )
+                        Text(
+                            text = stringResource(R.string.col_bet_amt),
+                            color = StakeTextWhite,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(0.28f)
+                        )
+                        Text(
+                            text = "Cumulative",
+                            color = StakeTextWhite,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(0.30f)
+                        )
+                        Text(
+                            text = "Left",
+                            color = StakeTextWhite,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(0.28f)
+                        )
+                    }
+                }
+
+                itemsIndexed(
+                    items = uiState.lossRows,
+                    key = { _, row -> row.lossNumber }
+                ) { index, row ->
+                    LossStepSpreadsheetRow(
+                        row = row,
+                        isEven = index % 2 == 0,
+                        decimals = decimals,
+                        expanded = expandedLossNumber == row.lossNumber,
+                        onClick = {
+                            expandedLossNumber = if (expandedLossNumber == row.lossNumber) null else row.lossNumber
+                        }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LossStepCardRow(
+fun LossStepSpreadsheetRow(
     row: LossStepRow,
+    isEven: Boolean,
     decimals: Int,
-    prefix: String,
     expanded: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        color = if (row.isBust) StakeLossRed.copy(alpha = 0.08f) else StakeCardSurface,
-        shape = RoundedCornerShape(10.dp),
+    val rowBg = when {
+        row.isBust -> StakeLossRed.copy(alpha = 0.14f)
+        isEven -> StakeCardSurface
+        else -> StakeBgDark
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(
-                1.dp,
-                if (row.isBust) StakeLossRed.copy(alpha = 0.45f) else StakeBorder.copy(alpha = 0.45f),
-                RoundedCornerShape(10.dp)
-            )
+            .background(rowBg)
+            .border(0.5.dp, StakeBorder.copy(alpha = 0.45f))
             .clickable(onClick = onClick)
             .testTag("loss_row_${row.lossNumber}")
+            .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${row.lossNumber}",
-                    style = TabularNumericStyle.copy(
-                        color = StakeTextWhite,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.weight(0.17f)
-                )
-                Text(
-                    text = DiceCalculatorEngine.formatAmount(row.betAmount, decimals, prefix),
-                    style = TabularNumericStyle.copy(
-                        color = StakeTextWhite,
-                        fontSize = 12.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(0.32f)
-                )
-                Text(
-                    text = DiceCalculatorEngine.formatAmount(row.cumulativeLoss, decimals, prefix),
-                    style = TabularNumericStyle.copy(
-                        color = if (row.isBust) StakeLossRed else StakeTextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(0.33f)
-                )
-                Box(modifier = Modifier.weight(0.18f)) {
-                    StatusBadge(
-                        isBust = row.isBust,
-                        exceedsMaxBet = row.exceedsMaxBet
-                    )
-                }
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${row.lossNumber}",
+                style = TabularNumericStyle.copy(
+                    color = if (row.isBust) StakeLossRed else StakeTextWhite,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.weight(0.14f)
+            )
+            Text(
+                text = DiceCalculatorEngine.formatAmount(row.betAmount, decimals),
+                style = TabularNumericStyle.copy(
+                    color = if (row.exceedsMaxBet) StakeWarningAmber else StakeTextWhite,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.28f)
+            )
+            Text(
+                text = DiceCalculatorEngine.formatAmount(row.cumulativeLoss, decimals),
+                style = TabularNumericStyle.copy(
+                    color = if (row.isBust) StakeLossRed else StakeTextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.30f)
+            )
+            Text(
+                text = if (row.isBust) {
+                    "BUST"
+                } else {
+                    DiceCalculatorEngine.formatAmount(row.remainingBankroll, decimals)
+                },
+                style = TabularNumericStyle.copy(
+                    color = if (row.isBust) StakeLossRed else StakeWinGreen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.28f)
+            )
+        }
 
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier.padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                HorizontalDivider(color = StakeBorder.copy(alpha = 0.4f))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    HorizontalDivider(color = StakeBorder.copy(alpha = 0.4f))
-                    Spacer(modifier = Modifier.height(2.dp))
-                    DetailLine(
-                        label = "Remaining Bankroll",
-                        value = DiceCalculatorEngine.formatAmount(row.remainingBankroll, decimals, prefix),
-                        valueColor = if (row.remainingBankroll < 0.0) StakeLossRed else StakeWinGreen
+                    Text(
+                        text = "Net if Win: ${DiceCalculatorEngine.formatAmount(row.netProfitIfWin, decimals)}",
+                        style = TabularNumericStyle.copy(
+                            color = if (row.netProfitIfWin >= 0.0) StakeWinGreen else StakeLossRed,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     )
-                    DetailLine(
-                        label = "Net Profit if Step #${row.lossNumber} Wins",
-                        value = DiceCalculatorEngine.formatAmount(row.netProfitIfWin, decimals, prefix),
-                        valueColor = if (row.netProfitIfWin >= 0.0) StakeWinGreen else StakeLossRed
-                    )
-                    DetailLine(
-                        label = "Bankroll Consumed",
-                        value = DiceCalculatorEngine.formatPercent(row.bankrollUsedPercent, 2),
-                        valueColor = StakeTextWhite
+                    Text(
+                        text = "Used: ${DiceCalculatorEngine.formatPercent(row.bankrollUsedPercent, 2)}",
+                        style = TabularNumericStyle.copy(
+                            color = StakeTextMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     )
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SummaryPill(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(StakeBgDark)
-            .padding(horizontal = 8.dp, vertical = 7.dp)
-    ) {
-        Text(
-            text = label,
-            color = StakeTextMuted,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = TabularNumericStyle.copy(
-                color = StakeTextWhite,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun DetailLine(
-    label: String,
-    value: String,
-    valueColor: androidx.compose.ui.graphics.Color
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            color = StakeTextMuted,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
-        )
-        Text(
-            text = value,
-            style = TabularNumericStyle.copy(
-                color = valueColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-    }
-}
-
-private fun DiceCalculatorEngine.formatFixedLabel(value: Double): String {
-    return String.format(java.util.Locale.US, "%.2f", value)
 }

@@ -2,6 +2,7 @@
     <string name="app_name">RollCalc</string>
     <string name="nav_calculator">Calculator</string>
     <string name="nav_loss_table">Loss Table</string>
+    <string name="nav_multiple">Multiple</string>
     <string name="nav_balances">Balances</string>
     <string name="nav_settings">Settings</string>
 
@@ -45,4 +46,9 @@
     <string name="reset_defaults">Reset Defaults</string>
     <string name="precision_label">Decimal Precision</string>
     <string name="currency_label">Display Prefix</string>
+    <string name="opening_balance_n">Opening Balance %1$d</string>
+    <string name="tab_all">All</string>
+    <string name="empty_loss_table_tip">Enter a Bankroll Balance in Calculator to view the loss progression table.</string>
+    <string name="empty_multi_slot_tip">Enter an amount for Bal %1$d to view its loss progression table.</string>
+    <string name="empty_multi_all_tip">Enter at least one opening balance above to compare separate tables.</string>
 </resources>
